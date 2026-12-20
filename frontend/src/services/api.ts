@@ -9,8 +9,8 @@ import type {
   User,
 } from "../types";
 
-// Production uses VITE_API_URL from Vercel.
-// Local development falls back to localhost.
+// Production: VITE_API_URL from Vercel.
+// Local development: falls back to localhost.
 const BASE = (
   import.meta.env.VITE_API_URL || "http://localhost:8000"
 ).replace(/\/+$/, "");
@@ -24,8 +24,12 @@ export const tokenStore = {
 };
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
     super(message);
+    this.name = "ApiError";
   }
 }
 
@@ -34,9 +38,11 @@ async function request<T>(
   init: RequestInit = {},
 ): Promise<T> {
   const headers = new Headers(init.headers);
+
   headers.set("Content-Type", "application/json");
 
   const token = tokenStore.get();
+
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
   }
@@ -74,12 +80,20 @@ async function request<T>(
 }
 
 export const api = {
-  register: (email: string, password: string, display_name: string) =>
+  register: (
+    email: string,
+    password: string,
+    display_name: string,
+  ) =>
     request<{ access_token: string; user: User }>(
       "/api/auth/register",
       {
         method: "POST",
-        body: JSON.stringify({ email, password, display_name }),
+        body: JSON.stringify({
+          email,
+          password,
+          display_name,
+        }),
       },
     ),
 
@@ -88,7 +102,10 @@ export const api = {
       "/api/auth/login",
       {
         method: "POST",
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({
+          email,
+          password,
+        }),
       },
     ),
 
@@ -105,10 +122,16 @@ export const api = {
   getProject: (id: string) =>
     request<Project>(`/api/projects/${id}`),
 
-  saveProject: (original_idea: string, blueprint: Blueprint) =>
+  saveProject: (
+    original_idea: string,
+    blueprint: Blueprint,
+  ) =>
     request<Project>("/api/projects", {
       method: "POST",
-      body: JSON.stringify({ original_idea, blueprint }),
+      body: JSON.stringify({
+        original_idea,
+        blueprint,
+      }),
     }),
 
   updateProject: (
@@ -139,7 +162,10 @@ export const api = {
       original_meaning: string;
     }>("/api/voice/translate", {
       method: "POST",
-      body: JSON.stringify({ text, source }),
+      body: JSON.stringify({
+        text,
+        source,
+      }),
     }),
 
   normalizeIdea: (text: string, language: string) =>
@@ -149,7 +175,10 @@ export const api = {
       language: string;
     }>("/api/voice/normalize", {
       method: "POST",
-      body: JSON.stringify({ text, language }),
+      body: JSON.stringify({
+        text,
+        language,
+      }),
     }),
 
   refineBlueprint: (
@@ -159,7 +188,11 @@ export const api = {
   ) =>
     request<RefineResult>("/api/ideas/refine", {
       method: "POST",
-      body: JSON.stringify({ blueprint, correction, language }),
+      body: JSON.stringify({
+        blueprint,
+        correction,
+        language,
+      }),
     }),
 
   simulate: (body: {
@@ -187,6 +220,9 @@ export const api = {
   mentor: (message: string, project_id?: string) =>
     request<{ reply: string }>("/api/mentor/chat", {
       method: "POST",
-      body: JSON.stringify({ message, project_id }),
+      body: JSON.stringify({
+        message,
+        project_id,
+      }),
     }),
 };
