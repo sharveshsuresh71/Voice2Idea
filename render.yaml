@@ -1,0 +1,26 @@
+# Render Blueprint for the FastAPI backend.
+# Frontend (React) is deployed separately on Vercel; see README.md.
+services:
+  - type: web
+    name: voice-into-idea-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        sync: false            # Neon POOLED URL: postgresql+psycopg://...?sslmode=require
+      - key: JWT_SECRET
+        generateValue: true    # Render generates a strong random secret
+      - key: CORS_ORIGINS
+        sync: false            # e.g. https://voice-into-idea-ai.vercel.app (comma-separated for several)
+      - key: AI_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: JWT_EXPIRE_MINUTES
+        value: "10080"
