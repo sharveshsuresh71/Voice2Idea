@@ -19,6 +19,8 @@ export interface Blueprint {
   expected_outcomes: string[];
   feasibility_notes: string[];
   safety_notes: string[];
+  diagram?: string;
+  construction_steps?: string[];
 }
 
 export interface Project {
@@ -30,4 +32,31 @@ export interface Project {
   observations: Record<string, unknown>[];
   created_at: string;
   updated_at: string;
+}
+
+export interface Pt {
+  x: number;
+  y: number;
+}
+
+export interface SimulateResult {
+  series: { name: string; points: Pt[] }[];
+  summary: string;
+  assumptions: string[];
+  x_label: string;
+  y_label: string;
+  disclaimer: string;
+}
+
+export interface CompareResult {
+  match_score: number;
+  differences: string[];
+  likely_causes: string[];
+  explanation: string;
+  next_experiment: string;
+}
+
+export interface RefineResult {
+  blueprint: Blueprint;
+  changes_summary: string;
 }

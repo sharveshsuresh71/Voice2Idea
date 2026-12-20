@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { ApiError } from "../services/api";
+import InkField from "../components/InkField";
 
 export default function AuthPage({ mode }: { mode: "login" | "register" }) {
   const { user, login, register } = useAuth();
@@ -31,6 +32,11 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
 
   return (
     <div className="auth-wrap">
+      <InkField />
+      <div className="auth-hero">
+        <h2 className="extruded" aria-label="Voice into idea">VOICE INTO IDEA</h2>
+        <p>Speak a rough idea. Leave with a tested STEM project.</p>
+      </div>
       <form className="card auth-card" onSubmit={onSubmit}>
         <h1>{mode === "login" ? "Welcome back" : "Create your account"}</h1>
         {mode === "register" && (

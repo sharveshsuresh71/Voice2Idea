@@ -8,14 +8,17 @@ Voice Into Idea AI helps students turn a rough spoken or typed idea into a struc
 
 ## Features
 
-- **Voice-to-idea studio:** browser speech recognition, an editable transcript, and text input as an alternative.
-- **AI project architect:** generates a validated blueprint: problem, solution, STEM categories, difficulty, materials, methodology, experiments, timeline, budget estimate, expected outcomes, feasibility notes and safety notes.
+- **Multilingual voice-to-STEM:** type an idea in almost any language and Google Translate detects it and turns it into English ("Explain in English"). Speak in one of the browser-supported speech languages (English, Tamil, Hindi, Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati, French, Spanish). The original text and detected language are shown next to the English version. Spoken or typed **corrections** update the blueprint without starting over.
+- **AI project architect:** generates a validated blueprint: problem, solution, STEM categories, difficulty, materials, a **circuit diagram or system architecture**, **step-by-step construction**, methodology, experiments, timeline, budget estimate, expected outcomes, feasibility notes and safety notes.
+- **Interactive STEM Lab:** simulate an experiment, change variables with sliders, and see a chart of the expected result (labelled as an AI estimate, not a measurement). Compare your own measurements with the expected results: match score, differences, likely causes of any failure, and a suggested next experiment.
 - **Saved projects:** create, view, change status, tick milestones and delete. Each student only ever sees their own projects.
 - **AI STEM mentor:** gives hints and questions rather than answers, adjusted to the student's level. Can be tied to one of the student's projects.
 - **Persistent semantic memory:** project saves and progress changes are stored as memory facts with embeddings (pgvector). Idea generation and mentor replies retrieve the most relevant memories for that student only.
 - **Resilient AI:** Gemini is primary and Groq is an automatic fallback. Timeouts, retries with backoff on rate limits and server errors, and clean error messages when all providers are unavailable.
 
-Not yet included: PDF/Markdown export, STEM discovery recommendations, Google sign-in, object storage for uploads, and a server-side Whisper fallback. See [Known limitations](#known-limitations).
+Visual design follows the Abyssal brief: warm sand paper with grain, a navy extruded headline, navy ink corners, and a gooey ink trail that follows the cursor and fades out. Some parts of that brief are not implemented; see [Known limitations](#known-limitations).
+
+Not yet included: PDF/Markdown export, STEM discovery recommendations, Google sign-in, object storage for uploads, and a server-side Whisper fallback.
 
 ---
 
@@ -68,12 +71,15 @@ voice-into-idea-ai/
 │   │   ├── database.py               engine and session
 │   │   ├── auth/                     password hashing, JWT, register/login routes
 │   │   ├── api/routes.py             ideas, projects, mentor, memory endpoints
+│   │   ├── api/features.py           languages, voice normalise, refine, lab
 │   │   ├── ai/
 │   │   │   ├── provider.py           Gemini/Groq, retries, timeouts, embeddings
-│   │   │   └── architect.py          blueprint and mentor prompts
+│   │   │   ├── architect.py          blueprint and mentor prompts
+│   │   │   └── features.py           normalise, refine, simulate, compare prompts
 │   │   ├── memory/service.py         remember / semantic search / recent facts
 │   │   ├── models/entities.py        SQLAlchemy models
-│   │   └── schemas/projects.py       Pydantic request/response schemas
+│   │   ├── schemas/projects.py       Pydantic request/response schemas
+│   │   └── schemas/features.py       languages, lab and voice schemas
 │   └── tests/
 │       ├── conftest.py               test database setup via Alembic, fake embeddings
 │       ├── test_api.py               auth, projects, mentor, retries, failures
@@ -93,7 +99,7 @@ voice-into-idea-ai/
         ├── pages/                    AuthPage, StudioPage, ProjectsPages, MentorPage
         ├── services/api.ts           typed API client
         ├── types/index.ts
-        └── __tests__/                Vitest + Testing Library suites
+        └── __tests__/                Vitest suites: auth, voice, features, lab, chart
 ```
 
 ---
@@ -189,6 +195,9 @@ Get keys from Google AI Studio (Gemini) and the Groq console.
 | `GEMINI_EMBEDDING_MODEL` | Default `text-embedding-004` (768 dimensions, matches the database column). |
 | `GROQ_API_KEY` | Fallback provider for generation and mentor replies. |
 | `GROQ_MODEL` | Default `llama-3.3-70b-versatile`. |
+| `GOOGLE_TRANSLATE_API_KEY` | Google Cloud Translation (v2) key. Enables translation of typed text from any language Google supports, with automatic detection, and the full language list. Without it, translation uses the AI model and needs the language chosen first. |
+
+**Getting a Google Translate key:** in Google Cloud Console, create or choose a project, enable **Cloud Translation API**, enable billing (Google requires it, although there is a free monthly allowance), then create an API key under *APIs & Services → Credentials*. Restrict the key to the Cloud Translation API and set it as `GOOGLE_TRANSLATE_API_KEY` in `backend/.env` and in Render. Never commit it.
 | `AI_TIMEOUT_SECONDS` | Per-request timeout, default 30. |
 | `AI_MAX_RETRIES` | Retries on 429 and 5xx responses before failing over, default 2. |
 
@@ -228,7 +237,7 @@ Health checks use `/health`. The endpoint returns 200 whenever the process is ru
 | Command | What it covers |
 | --- | --- |
 | `pytest -q` (backend) | Auth, project isolation, mentor scoping, AI retries/timeouts/fallback, invalid AI output, semantic memory ranking and owner isolation, migration drift, migration reversibility. |
-| `npm test` (frontend) | Login and register flows, wrong-password messages, voice input (mocked Web Speech API), generation and save flow, error messages, project list states, API client behaviour. |
+| `npm test` (frontend) | Login and register flows, wrong-password messages, voice input in the selected language (mocked Web Speech API), English explanation, corrections, diagrams and steps, generation and save flow, STEM Lab simulation, variables and charts, comparison, error messages, project lists, API client, chart maths. |
 | `npm run build` (frontend) | TypeScript strict type check and production bundle. |
 
 The backend tests run the Alembic migrations before each test, so the schema is always built from migrations. Pointing `DATABASE_URL` at PostgreSQL runs the real pgvector similarity queries.
@@ -237,12 +246,23 @@ The backend tests run the Alembic migrations before each test, so the schema is 
 
 ## Known limitations
 
+- **Abyssal brief: partial implementation.**
+  - The engraved creature cut-outs (diver, jellyfish, submarine, anglerfish, nautilus, anchor) are **not included**. They came from external image links that were not downloaded or bundled, and their licence terms were not checked. Add licensed artwork to `frontend/public` before using them.
+  - The ink trail uses **Canvas 2D circles with an SVG "goo" filter**, not the WebGL2 metaball shader in the brief. The look is similar, but the edges are less precise and it is heavier on very large screens.
+  - The hidden "Mystery" reveal text, the star field inside the ink, the load intro animations, the viewport-scaled 1440×968 layout, and the difference-blend nav are **not implemented**.
+  - Fonts load from Google Fonts at runtime rather than being embedded as base64.
+  - Reduced motion disables the ink trail only.
+- **Speech recognition covers fewer languages than translation.** Spoken input works only in the browser-supported speech languages listed in the Studio, and the list varies by browser and device. Typed text works in any language Google Translate supports, but only when `GOOGLE_TRANSLATE_API_KEY` is set. Translation quality varies by language, and the English version should be checked before generating.
+- **Google Translate calls use a real key that has not been tested in this sandbox.** Translation is tested with mocked responses only.
+- **STEM Lab outputs are AI estimates, not physical measurements.** Simulations use simple models and can be wrong. Comparisons are AI-generated tutoring, not validated lab analysis.
+- **Circuit diagrams are text** (ASCII or Mermaid-style). They are not rendered as schematics and must be checked before building.
 - **External services are not verified in this release.** The automated tests mock Gemini and Groq. Live generation, embeddings, fallback behaviour under real quota limits, and Neon connectivity must be checked with your own keys and database before a demo.
 - **Docker image build not verified in the development sandbox** (no Docker daemon was available). The Dockerfile follows standard patterns and runs the same start command used in local testing.
-- **Frontend tests cover the core flows only**, not every page or mobile layout. Responsive design has been reviewed by reading CSS, not by device testing.
+- **Frontend tests cover the core flows only**, not every page or mobile layout. A screenshot of the login page was checked in headless Chrome. Other pages and mobile layouts were reviewed by reading CSS, not by device testing.
 - **Browser voice input** depends on Web Speech API support. Chrome and Edge are the reliable targets. A server-side Whisper fallback is planned.
 - **Memory** keeps structured facts and embeddings, not raw chat history. Semantic search quality depends on the embedding model.
 - **No PDF/Markdown export, STEM discovery, Google sign-in, or file uploads yet.**
+- **Browser-only voice input**; no server-side transcription fallback yet.
 - **Rate limiting** is not implemented at the API level. Add it (for example at Render or with a middleware) before opening the app to many users.
 - **Account deletion** is not exposed in the UI yet. The API does not provide a delete-account endpoint.
 - **pgvector HNSW index** is created for cosine search. Very large memory stores should be re-checked for index settings.

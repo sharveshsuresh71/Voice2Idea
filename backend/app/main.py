@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
+from app.api.features import router as features_router
 from app.api.routes import router as app_router
 from app.auth.routes import router as auth_router
 from app.config import get_settings
@@ -32,6 +33,7 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(app_router)
+app.include_router(features_router)
 
 
 @app.get("/health")

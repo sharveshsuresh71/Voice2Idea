@@ -21,14 +21,14 @@ function getCtor(): (new () => SpeechRecognitionLike) | null {
  * Browser speech-to-text. Where unsupported (e.g. some Firefox builds), `supported` is false
  * and the UI should fall back to typing. A server Whisper fallback can be added later.
  */
-export function useSpeech(lang = "en-US") {
+export function useSpeech() {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const recRef = useRef<SpeechRecognitionLike | null>(null);
   const supported = getCtor() !== null;
 
   const start = useCallback(
-    (onText: (text: string, isFinal: boolean) => void) => {
+    (onText: (text: string, isFinal: boolean) => void, lang = "en-US") => {
       const Ctor = getCtor();
       if (!Ctor) {
         setError("Voice input is not supported in this browser. Please type your idea instead.");
@@ -57,7 +57,7 @@ export function useSpeech(lang = "en-US") {
       rec.start();
       setListening(true);
     },
-    [lang],
+    [],
   );
 
   const stop = useCallback(() => {

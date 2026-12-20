@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     groq_model: str = "llama-3.3-70b-versatile"
 
+    # Google Cloud Translation API v2 key. When empty, translation falls back to the AI model.
+    google_translate_api_key: str = ""
+
     ai_timeout_seconds: float = 30.0
     ai_max_retries: int = 2  # retries on 429 / 5xx before falling back to the other provider
 

@@ -1,5 +1,7 @@
 import { Link, NavLink, Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import InkField from "./InkField";
+import Logo from "./Logo";
 
 export function RequireAuth() {
   const { user, loading } = useAuth();
@@ -12,15 +14,20 @@ export function AppShell() {
   const { user, logout } = useAuth();
   return (
     <div className="shell">
+      <InkField />
       <header className="topbar">
-        <Link to="/" className="brand">Voice Into Idea</Link>
-        <nav>
+        <Link to="/studio" className="brand">
+          <Logo />
+          <span>VOICE INTO IDEA</span>
+        </Link>
+        <nav aria-label="Main">
           <NavLink to="/studio">Studio</NavLink>
-          <NavLink to="/projects">My Projects</NavLink>
-          <NavLink to="/mentor">AI Mentor</NavLink>
+          <NavLink to="/projects">Projects</NavLink>
+          <NavLink to="/lab">STEM Lab</NavLink>
+          <NavLink to="/mentor">Mentor</NavLink>
         </nav>
         <div className="who">
-          <span className="muted">{user?.display_name || user?.email}</span>
+          <span className="muted small">{user?.display_name || user?.email}</span>
           <button className="ghost" onClick={logout}>Sign out</button>
         </div>
       </header>

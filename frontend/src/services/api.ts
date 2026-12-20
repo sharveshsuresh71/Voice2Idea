@@ -1,4 +1,12 @@
-import type { Blueprint, Project, User } from "../types";
+import type {
+  Blueprint,
+  CompareResult,
+  Pt,
+  Project,
+  RefineResult,
+  SimulateResult,
+  User,
+} from "../types";
 
 const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 const TOKEN_KEY = "via_token";
@@ -63,6 +71,29 @@ export const api = {
   updateProject: (id: string, patch: Partial<Pick<Project, "status" | "milestones" | "observations">>) =>
     request<Project>(`/api/projects/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   deleteProject: (id: string) => request<void>(`/api/projects/${id}`, { method: "DELETE" }),
+  languages: () => request<{ languages: Record<string, string> }>("/api/languages"),
+  translate: (text: string, source: string) =>
+    request<{
+      english_idea: string;
+      original_text: string;
+      detected_language: string | null;
+      engine: "google-translate" | "ai-fallback";
+      original_meaning: string;
+    }>("/api/voice/translate", { method: "POST", body: JSON.stringify({ text, source }) }),
+  normalizeIdea: (text: string, language: string) =>
+    request<{ english_idea: string; original_meaning: string; language: string }>("/api/voice/normalize", {
+      method: "POST",
+      body: JSON.stringify({ text, language }),
+    }),
+  refineBlueprint: (blueprint: Blueprint, correction: string, language: string) =>
+    request<RefineResult>("/api/ideas/refine", {
+      method: "POST",
+      body: JSON.stringify({ blueprint, correction, language }),
+    }),
+  simulate: (body: { experiment: string; variables: Record<string, number>; x_label: string; y_label: string }) =>
+    request<SimulateResult>("/api/lab/simulate", { method: "POST", body: JSON.stringify(body) }),
+  compare: (body: { experiment: string; expected: Pt[]; actual: Pt[]; notes: string }) =>
+    request<CompareResult>("/api/lab/compare", { method: "POST", body: JSON.stringify(body) }),
   mentor: (message: string, project_id?: string) =>
     request<{ reply: string }>("/api/mentor/chat", {
       method: "POST",

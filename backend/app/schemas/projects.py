@@ -25,6 +25,9 @@ class ProjectBlueprint(BaseModel):
     expected_outcomes: list[str] = Field(default_factory=list)
     feasibility_notes: list[str] = Field(default_factory=list)
     safety_notes: list[str] = Field(default_factory=list)
+    # Circuit diagram (ASCII/Mermaid text) or system architecture description.
+    diagram: str = ""
+    construction_steps: list[str] = Field(default_factory=list)
 
 
 class GenerateIn(BaseModel):
