@@ -22,7 +22,9 @@ services:
         sync: false
       - key: GROQ_API_KEY
         sync: false
-      - key: GOOGLE_TRANSLATE_API_KEY
+      - key: LIBRETRANSLATE_URL
+        sync: false            # URL of your LibreTranslate service (see README). Leave empty to use the AI fallback.
+      - key: LIBRETRANSLATE_API_KEY
         sync: false
       - key: JWT_EXPIRE_MINUTES
         value: "10080"

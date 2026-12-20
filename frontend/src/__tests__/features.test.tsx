@@ -51,13 +51,13 @@ describe("multilingual voice input", () => {
 });
 
 describe("English translation of a typed or spoken idea", () => {
-  it("translates with Google (auto-detected) and can use the English text", async () => {
+  it("translates with the translation server (auto-detected) and can use the English text", async () => {
     vi.spyOn(api, "languages").mockResolvedValue({ languages: { "ta-IN": "Tamil", "en-US": "English" } });
     vi.spyOn(api, "translate").mockResolvedValue({
       english_idea: "A plant watering alarm",
       original_text: "செடி தண்ணீர் அலாரம்",
       detected_language: "ta",
-      engine: "google-translate",
+      engine: "libretranslate",
       original_meaning: "",
     });
     renderStudio();

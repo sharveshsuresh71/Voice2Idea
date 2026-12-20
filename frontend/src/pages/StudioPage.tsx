@@ -46,8 +46,8 @@ export default function StudioPage() {
     setError(null);
     setBusy(true);
     try {
-      // Typed text is auto-detected by Google Translate; speech uses the selected language code.
-      // Spoken text carries the selected speech language; typed text is auto-detected.
+      // Typed text is auto-detected by the translation server; speech uses the selected language code.
+      // Spoken text carries the selected speech language; typed text is auto-detected when the server is configured.
       const r = await api.translate(transcript.trim(), lastInputWasSpoken ? language : "auto");
       setNormalized({
         english: r.english_idea,
@@ -170,7 +170,7 @@ export default function StudioPage() {
             <p className="muted small">
               <strong>Original:</strong> {normalized.original}
               {normalized.detected && <> · detected language: <span className="mono">{normalized.detected}</span></>}
-              {normalized.engine === "ai-fallback" && <> · translated by the AI model (no Google key configured)</>}
+              {normalized.engine === "ai-fallback" && <> · translated by the AI model (no translation server configured)</>}
             </p>
             <button className="ghost" onClick={() => { setTranscript(normalized.english); setNormalized(null); }}>
               Use English idea

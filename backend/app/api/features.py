@@ -39,7 +39,7 @@ def _call(fn, *args):
 
 @router.get("/languages", response_model=LanguagesOut)
 def languages():
-    # Speech input uses browser codes (SUPPORTED_LANGUAGES). Typed text can use any code Google Translate lists.
+    # Speech input uses browser codes (SUPPORTED_LANGUAGES). Typed text can use any code the translation server lists.
     return LanguagesOut(languages=gtranslate.list_languages() if gtranslate.is_configured() else SUPPORTED_LANGUAGES)
 
 
@@ -56,13 +56,13 @@ def translate(body: TranslateIn, _user: User = Depends(get_current_user)):
             english_idea=t.english_text,
             original_text=body.text,
             detected_language=t.detected_language,
-            engine="google-translate",
+            engine="libretranslate",
         )
-    # No Google key: AI normaliser keeps the feature working (language must be given explicitly).
+    # No translation server configured: the AI model keeps the feature working (language must be given).
     if body.source == "auto":
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
-            "Automatic language detection needs a Google Translate key. Choose the language first.",
+            "Automatic language detection needs a translation server. Choose the language first.",
         )
     out = _call(normalize_idea, body.text, body.source)
     return TranslateOut(

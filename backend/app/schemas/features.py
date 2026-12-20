@@ -28,7 +28,7 @@ class TranslateOut(BaseModel):
     english_idea: str
     original_text: str
     detected_language: str | None
-    engine: str  # "google-translate" or "ai-fallback"
+    engine: str  # "libretranslate" or "ai-fallback"
     original_meaning: str = ""
 
 

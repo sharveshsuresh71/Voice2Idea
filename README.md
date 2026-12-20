@@ -8,7 +8,7 @@ Voice Into Idea AI helps students turn a rough spoken or typed idea into a struc
 
 ## Features
 
-- **Multilingual voice-to-STEM:** type an idea in almost any language and Google Translate detects it and turns it into English ("Explain in English"). Speak in one of the browser-supported speech languages (English, Tamil, Hindi, Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati, French, Spanish). The original text and detected language are shown next to the English version. Spoken or typed **corrections** update the blueprint without starting over.
+- **Multilingual voice-to-STEM:** type an idea in any language your LibreTranslate server supports and it detects the language and turns it into English ("Explain in English"). Speak in one of the browser-supported speech languages (English, Tamil, Hindi, Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati, French, Spanish). The original text and detected language are shown next to the English version. Spoken or typed **corrections** update the blueprint without starting over.
 - **AI project architect:** generates a validated blueprint: problem, solution, STEM categories, difficulty, materials, a **circuit diagram or system architecture**, **step-by-step construction**, methodology, experiments, timeline, budget estimate, expected outcomes, feasibility notes and safety notes.
 - **Interactive STEM Lab:** simulate an experiment, change variables with sliders, and see a chart of the expected result (labelled as an AI estimate, not a measurement). Compare your own measurements with the expected results: match score, differences, likely causes of any failure, and a suggested next experiment.
 - **Saved projects:** create, view, change status, tick milestones and delete. Each student only ever sees their own projects.
@@ -195,9 +195,13 @@ Get keys from Google AI Studio (Gemini) and the Groq console.
 | `GEMINI_EMBEDDING_MODEL` | Default `text-embedding-004` (768 dimensions, matches the database column). |
 | `GROQ_API_KEY` | Fallback provider for generation and mentor replies. |
 | `GROQ_MODEL` | Default `llama-3.3-70b-versatile`. |
-| `GOOGLE_TRANSLATE_API_KEY` | Google Cloud Translation (v2) key. Enables translation of typed text from any language Google supports, with automatic detection, and the full language list. Without it, translation uses the AI model and needs the language chosen first. |
+| `LIBRETRANSLATE_URL` | URL of your LibreTranslate server (free and open source, Argos Translate engine). Enables typed-text translation from any language the server supports, with automatic detection, and the full language list. Without it, translation uses the AI model and needs the language chosen first. |
+| `LIBRETRANSLATE_API_KEY` | Only if your LibreTranslate instance requires keys. |
 
-**Getting a Google Translate key:** in Google Cloud Console, create or choose a project, enable **Cloud Translation API**, enable billing (Google requires it, although there is a free monthly allowance), then create an API key under *APIs & Services → Credentials*. Restrict the key to the Cloud Translation API and set it as `GOOGLE_TRANSLATE_API_KEY` in `backend/.env` and in Render. Never commit it.
+**Running LibreTranslate:** it is free and self-hosted, so there is no billing or third-party account.
+
+- *Locally with Docker:* `docker run -p 5000:5000 libretranslate/libretranslate --load-only en,ta,hi` (add more codes to `--load-only`, or remove it to load every language, which needs more disk and memory). Set `LIBRETRANSLATE_URL=http://localhost:5000` in `backend/.env`.
+- *On Render:* create a **Docker** web service from the image `libretranslate/libretranslate`, set the start arguments to `--load-only en,ta,hi,...`, choose a plan with enough memory (the models are large), and use its URL as `LIBRETRANSLATE_URL` on the backend service. The first start downloads language models and can take several minutes. This setup has not been run here.
 | `AI_TIMEOUT_SECONDS` | Per-request timeout, default 30. |
 | `AI_MAX_RETRIES` | Retries on 429 and 5xx responses before failing over, default 2. |
 
@@ -252,8 +256,8 @@ The backend tests run the Alembic migrations before each test, so the schema is 
   - The hidden "Mystery" reveal text, the star field inside the ink, the load intro animations, the viewport-scaled 1440×968 layout, and the difference-blend nav are **not implemented**.
   - Fonts load from Google Fonts at runtime rather than being embedded as base64.
   - Reduced motion disables the ink trail only.
-- **Speech recognition covers fewer languages than translation.** Spoken input works only in the browser-supported speech languages listed in the Studio, and the list varies by browser and device. Typed text works in any language Google Translate supports, but only when `GOOGLE_TRANSLATE_API_KEY` is set. Translation quality varies by language, and the English version should be checked before generating.
-- **Google Translate calls use a real key that has not been tested in this sandbox.** Translation is tested with mocked responses only.
+- **Speech recognition covers fewer languages than translation.** Spoken input works only in the browser-supported speech languages listed in the Studio, and the list varies by browser and device. Typed text works in any language the LibreTranslate server supports, but only when `LIBRETRANSLATE_URL` is set. Translation quality varies by language and model, and the English version should be checked before generating.
+- **the translation server calls use a real key that has not been tested in this sandbox.** Translation is tested with mocked responses only.
 - **STEM Lab outputs are AI estimates, not physical measurements.** Simulations use simple models and can be wrong. Comparisons are AI-generated tutoring, not validated lab analysis.
 - **Circuit diagrams are text** (ASCII or Mermaid-style). They are not rendered as schematics and must be checked before building.
 - **External services are not verified in this release.** The automated tests mock Gemini and Groq. Live generation, embeddings, fallback behaviour under real quota limits, and Neon connectivity must be checked with your own keys and database before a demo.

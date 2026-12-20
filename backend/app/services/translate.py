@@ -1,6 +1,7 @@
-"""Google Cloud Translation (v2) for any language Google supports, with automatic source detection.
+"""Free, open-source translation through a LibreTranslate server (Argos Translate engine).
 
-Requires GOOGLE_TRANSLATE_API_KEY. Without a key, callers fall back to the AI normaliser.
+Set LIBRETRANSLATE_URL to your own instance (see README). No billing or third-party account is needed.
+Source language can be 'auto' (the server detects it). Without a URL, callers fall back to the AI model.
 """
 
 import re
@@ -11,7 +12,6 @@ import httpx
 from app.ai.provider import AIProviderError, _post_with_retry
 from app.config import get_settings
 
-BASE = "https://translation.googleapis.com/language/translate/v2"
 LANG_CODE = re.compile(r"^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})?$")
 FALLBACK_LANGUAGES = {"en": "English", "ta": "Tamil", "hi": "Hindi", "te": "Telugu", "fr": "French", "es": "Spanish"}
 
@@ -19,40 +19,51 @@ FALLBACK_LANGUAGES = {"en": "English", "ta": "Tamil", "hi": "Hindi", "te": "Telu
 @dataclass
 class Translation:
     english_text: str
-    detected_language: str | None  # ISO code Google detected, e.g. "ta"
+    detected_language: str | None  # code the server detected, e.g. "ta"
 
 
 def is_configured() -> bool:
-    return bool(get_settings().google_translate_api_key)
+    return bool(get_settings().libretranslate_url.strip())
+
+
+def _base() -> str:
+    return get_settings().libretranslate_url.strip().rstrip("/")
+
+
+def _key_param() -> dict:
+    key = get_settings().libretranslate_api_key
+    return {"api_key": key} if key else {}
 
 
 def translate_to_english(text: str, source: str = "auto") -> Translation:
-    key = get_settings().google_translate_api_key
-    body = {"q": text, "target": "en", "format": "text"}
-    if source != "auto":
-        body["source"] = source.split("-")[0].lower()
-    data = _post_with_retry("google-translate", BASE, json_body=body, params={"key": key})
+    body = {
+        "q": text,
+        "source": "auto" if source == "auto" else source.split("-")[0].lower(),
+        "target": "en",
+        "format": "text",
+        **_key_param(),
+    }
+    data = _post_with_retry("libretranslate", f"{_base()}/translate", json_body=body)
     try:
-        item = data["data"]["translations"][0]
-        return Translation(english_text=item["translatedText"], detected_language=item.get("detectedSourceLanguage"))
-    except (KeyError, IndexError, TypeError) as exc:
-        raise AIProviderError("google-translate returned an unexpected response shape") from exc
+        detected = data.get("detectedLanguage") or {}
+        return Translation(
+            english_text=data["translatedText"],
+            detected_language=detected.get("language") if isinstance(detected, dict) else None,
+        )
+    except (KeyError, TypeError) as exc:
+        raise AIProviderError("libretranslate returned an unexpected response shape") from exc
 
 
 def list_languages() -> dict[str, str]:
-    """Every language Google Translate supports, as {code: English name}. Falls back to a small list offline."""
+    """Languages the server supports, as {code: name}. Falls back to a small list if the server is unreachable."""
     if not is_configured():
         return FALLBACK_LANGUAGES
     try:
-        r = httpx.get(
-            f"{BASE}/languages",
-            params={"key": get_settings().google_translate_api_key, "target": "en"},
-            timeout=get_settings().ai_timeout_seconds,
-        )
+        r = httpx.get(f"{_base()}/languages", params=_key_param(), timeout=get_settings().ai_timeout_seconds)
         r.raise_for_status()
-        rows = r.json()["data"]["languages"]
-        return {row["language"]: row.get("name", row["language"]) for row in rows}
-    except (httpx.HTTPError, KeyError, ValueError):
+        rows = r.json()
+        return {row["code"]: row.get("name", row["code"]) for row in rows}
+    except (httpx.HTTPError, KeyError, TypeError, ValueError):
         return FALLBACK_LANGUAGES
 
 

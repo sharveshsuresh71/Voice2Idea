@@ -77,7 +77,7 @@ export const api = {
       english_idea: string;
       original_text: string;
       detected_language: string | null;
-      engine: "google-translate" | "ai-fallback";
+      engine: "libretranslate" | "ai-fallback";
       original_meaning: string;
     }>("/api/voice/translate", { method: "POST", body: JSON.stringify({ text, source }) }),
   normalizeIdea: (text: string, language: string) =>

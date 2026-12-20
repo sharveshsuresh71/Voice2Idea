@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -19,11 +20,25 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     groq_model: str = "llama-3.3-70b-versatile"
 
-    # Google Cloud Translation API v2 key. When empty, translation falls back to the AI model.
-    google_translate_api_key: str = ""
+    # LibreTranslate (open source, Argos Translate engine). Self-hosted URL, e.g. https://translate.example.com
+    # When empty, translation falls back to the AI model.
+    libretranslate_url: str = ""
+    libretranslate_api_key: str = ""  # only if your instance was started with API keys enabled
 
     ai_timeout_seconds: float = 30.0
     ai_max_retries: int = 2  # retries on 429 / 5xx before falling back to the other provider
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _use_psycopg3(cls, v: str) -> str:
+        """Neon (and Render) give postgresql:// or postgres://, which SQLAlchemy maps to psycopg2.
+        This project installs psycopg 3, so rewrite the scheme to postgresql+psycopg://."""
+        if not isinstance(v, str):
+            return v
+        for old in ("postgresql://", "postgres://"):
+            if v.startswith(old):
+                return "postgresql+psycopg://" + v[len(old):]
+        return v
 
     @property
     def is_postgres(self) -> bool:
