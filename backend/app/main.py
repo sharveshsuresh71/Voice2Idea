@@ -1,6 +1,6 @@
 
 import logging
-import os
+import re
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -13,41 +13,58 @@ from app.auth.routes import router as auth_router
 from app.config import get_settings
 from app.database import engine
 
+
 logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 settings = get_settings()
 
-# Allowed frontend origins
+
+# --------------------------------------------------
+# CORS CONFIGURATION
+# --------------------------------------------------
+
 DEFAULT_CORS_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
-    "https://voice2-idea-h17zr1t0e-shark20.vercel.app",
+    "https://voice2-idea.vercel.app",
 ]
 
-# Read configured origins from environment
 configured_origins = [
     origin.strip().rstrip("/")
     for origin in settings.cors_origins.split(",")
     if origin.strip()
 ]
 
-# Merge defaults with configured origins without duplicates
 cors_origins = list(
     dict.fromkeys(DEFAULT_CORS_ORIGINS + configured_origins)
 )
 
+# Match Vercel deployment URLs for this project only.
+# Example:
+# voice2-idea-abc123-shark20.vercel.app
+VERCEL_PREVIEW_ORIGIN_REGEX = (
+    r"^https://voice2-idea-[a-z0-9-]+-shark20\.vercel\.app$"
+)
+
+
+# --------------------------------------------------
+# APPLICATION LIFESPAN
+# --------------------------------------------------
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    logging.info("Voice Into Idea AI backend starting...")
-    logging.info("Allowed CORS origins: %s", cors_origins)
+    logger.info("Voice Into Idea AI backend starting...")
+    logger.info("Allowed CORS origins: %s", cors_origins)
 
-    # Database schema is managed by Alembic.
-    # Do not create tables automatically here.
     yield
 
-    logging.info("Voice Into Idea AI backend shutting down...")
+    logger.info("Voice Into Idea AI backend shutting down...")
 
+
+# --------------------------------------------------
+# FASTAPI APPLICATION
+# --------------------------------------------------
 
 app = FastAPI(
     title="Voice Into Idea AI",
@@ -55,10 +72,15 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS configuration
+
+# --------------------------------------------------
+# CORS MIDDLEWARE
+# --------------------------------------------------
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins,
+    allow_origin_regex=VERCEL_PREVIEW_ORIGIN_REGEX,
     allow_credentials=False,
     allow_methods=[
         "GET",
@@ -77,11 +99,18 @@ app.add_middleware(
 )
 
 
-# Register application routes
+# --------------------------------------------------
+# APPLICATION ROUTERS
+# --------------------------------------------------
+
 app.include_router(auth_router)
 app.include_router(app_router)
 app.include_router(features_router)
 
+
+# --------------------------------------------------
+# ROOT ENDPOINT
+# --------------------------------------------------
 
 @app.get("/")
 def root():
@@ -92,6 +121,10 @@ def root():
     }
 
 
+# --------------------------------------------------
+# DATABASE HEALTH CHECK
+# --------------------------------------------------
+
 @app.get("/health")
 def health():
     try:
@@ -101,10 +134,11 @@ def health():
         db_ok = True
 
     except Exception:
-        logging.exception("Database health check failed")
+        logger.exception("Database health check failed")
         db_ok = False
 
     return {
         "status": "ok" if db_ok else "degraded",
         "database": db_ok,
     }
+
